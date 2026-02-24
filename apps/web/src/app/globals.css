@@ -1,0 +1,98 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --bg: #f8f8f8;
+  --surface: #ffffff;
+  --text: #111111;
+  --muted: #6a6a6a;
+  --accent: #125bff;
+  --accent-soft: #e9efff;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  padding: 0;
+  margin: 0;
+  color: var(--text);
+  background: var(--bg);
+}
+
+body {
+  min-height: 100vh;
+}
+
+.rtw-shell {
+  max-width: 1320px;
+  margin: 0 auto;
+  padding: 24px;
+}
+
+@media (max-width: 640px) {
+  .rtw-shell {
+    padding: 16px;
+  }
+}
+
+.surface {
+  background: var(--surface);
+  border: 1px solid rgba(17, 17, 17, 0.06);
+  border-radius: 20px;
+  box-shadow: 0 8px 24px rgba(17, 17, 17, 0.05);
+}
+
+.glass-surface {
+  position: sticky;
+  top: 0;
+  z-index: 30;
+  background: rgba(248, 248, 248, 0.9);
+  backdrop-filter: blur(8px);
+  border: 1px solid rgba(17, 17, 17, 0.06);
+}
+
+.search-pill {
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 17, 0.08);
+  box-shadow: 0 8px 20px rgba(17, 17, 17, 0.07);
+}
+
+.filter-chip {
+  border-radius: 999px;
+  border: 1px solid rgba(17, 17, 17, 0.1);
+  background: white;
+  padding: 8px 14px;
+  font-size: 12px;
+  font-weight: 600;
+  color: rgba(17, 17, 17, 0.72);
+  transition: all 200ms ease;
+}
+
+.filter-chip:hover {
+  border-color: rgba(17, 17, 17, 0.24);
+  transform: translateY(-1px);
+}
+
+.product-card {
+  border-radius: 18px;
+  overflow: hidden;
+  transition: transform 220ms ease;
+}
+
+.product-card:hover {
+  transform: translateY(-2px);
+}
+
+.product-card-image {
+  border-radius: 18px;
+}
+
+.empty-state {
+  border-radius: 18px;
+  border: 1px dashed rgba(17, 17, 17, 0.14);
+  background: linear-gradient(180deg, #fff, #fafafa);
+}

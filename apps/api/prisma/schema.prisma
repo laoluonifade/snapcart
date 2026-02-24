@@ -1,0 +1,259 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  url        = env("DATABASE_URL")
+  extensions = [pgvector]
+}
+
+enum Role {
+  CUSTOMER
+  BRAND_ADMIN
+  BRAND_STAFF
+  PLATFORM_ADMIN
+}
+
+enum BrandStatus {
+  PENDING
+  APPROVED
+  SUSPENDED
+}
+
+enum Gender {
+  MEN
+  WOMEN
+  UNISEX
+}
+
+enum SizeCode {
+  XS
+  S
+  M
+  L
+  XL
+  XXL
+}
+
+enum OrderStatus {
+  PENDING
+  PAID
+  PREPARING
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  STRIPE
+  PAYSTACK
+}
+
+enum PaymentStatus {
+  PENDING
+  VERIFIED
+  FAILED
+}
+
+enum DeliveryStatus {
+  PENDING
+  BOOKED
+  PICKED_UP
+  DELIVERED
+  FAILED
+}
+
+model User {
+  id           String      @id @default(uuid())
+  email        String      @unique
+  fullName     String
+  passwordHash String
+  role         Role        @default(CUSTOMER)
+  brandId      String?
+  brand        Brand?      @relation(fields: [brandId], references: [id])
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+  deletedAt    DateTime?
+  orders       Order[]
+
+  @@index([role])
+  @@index([brandId])
+}
+
+model Brand {
+  id            String       @id @default(uuid())
+  name          String
+  slug          String       @unique
+  description   String?
+  logoUrl       String?
+  bannerUrl     String?
+  status        BrandStatus  @default(PENDING)
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  deletedAt     DateTime?
+  users         User[]
+  products      Product[]
+  brandStaff    BrandStaff[]
+  orders        Order[]
+
+  @@index([status])
+}
+
+model BrandStaff {
+  id         String    @id @default(uuid())
+  brandId    String
+  userId     String
+  role       Role      @default(BRAND_STAFF)
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  deletedAt  DateTime?
+  brand      Brand     @relation(fields: [brandId], references: [id])
+
+  @@unique([brandId, userId])
+  @@index([brandId])
+}
+
+model Category {
+  id          String    @id @default(uuid())
+  name        String    @unique
+  slug        String    @unique
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+  deletedAt   DateTime?
+  products    Product[]
+}
+
+model Product {
+  id             String           @id @default(uuid())
+  brandId        String
+  categoryId     String
+  name           String
+  description    String
+  gender         Gender
+  price          Int
+  discountPrice  Int?
+  fabric         String?
+  fitType        String?
+  tags           String[]
+  imageUrls      String[]
+  featured       Boolean          @default(false)
+  popularity     Int              @default(0)
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+  embedding      Unsupported("vector")?
+  brand          Brand            @relation(fields: [brandId], references: [id])
+  category       Category         @relation(fields: [categoryId], references: [id])
+  variants       ProductVariant[]
+  orderItems     OrderItem[]
+
+  @@index([brandId])
+  @@index([categoryId])
+  @@index([createdAt])
+  @@index([featured])
+  @@index([popularity])
+}
+
+model ProductVariant {
+  id            String      @id @default(uuid())
+  productId     String
+  size          SizeCode
+  color         String
+  sku           String      @unique
+  stock         Int
+  lowStockFlag  Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+  updatedAt     DateTime    @updatedAt
+  deletedAt     DateTime?
+  product       Product     @relation(fields: [productId], references: [id])
+  orderItems    OrderItem[]
+
+  @@unique([productId, size, color])
+  @@index([productId])
+}
+
+model Cart {
+  id          String    @id
+  userId      String?
+  data        Json
+  expiresAt   DateTime
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+}
+
+model Order {
+  id              String         @id @default(uuid())
+  userId          String
+  brandId         String
+  status          OrderStatus    @default(PENDING)
+  subtotal        Int
+  deliveryFee     Int
+  total           Int
+  currency        String         @default("NGN")
+  addressJson     Json
+  createdAt       DateTime       @default(now())
+  updatedAt       DateTime       @updatedAt
+  deletedAt       DateTime?
+  user            User           @relation(fields: [userId], references: [id])
+  brand           Brand          @relation(fields: [brandId], references: [id])
+  items           OrderItem[]
+  payment         Payment?
+  delivery        Delivery?
+
+  @@index([userId])
+  @@index([brandId])
+  @@index([status])
+}
+
+model OrderItem {
+  id               String          @id @default(uuid())
+  orderId          String
+  productId        String
+  productVariantId String
+  quantity         Int
+  unitPrice        Int
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  deletedAt        DateTime?
+  order            Order           @relation(fields: [orderId], references: [id])
+  product          Product         @relation(fields: [productId], references: [id])
+  productVariant   ProductVariant  @relation(fields: [productVariantId], references: [id])
+
+  @@index([orderId])
+  @@index([productId])
+  @@index([productVariantId])
+}
+
+model Payment {
+  id            String           @id @default(uuid())
+  orderId        String           @unique
+  provider       PaymentProvider
+  providerRef    String           @unique
+  amount         Int
+  status         PaymentStatus    @default(PENDING)
+  payload        Json?
+  createdAt      DateTime         @default(now())
+  updatedAt      DateTime         @updatedAt
+  deletedAt      DateTime?
+  order          Order            @relation(fields: [orderId], references: [id])
+
+  @@index([status])
+}
+
+model Delivery {
+  id              String          @id @default(uuid())
+  orderId          String          @unique
+  providerRef      String?
+  quoteAmount      Int?
+  trackingUrl      String?
+  status           DeliveryStatus  @default(PENDING)
+  payload          Json?
+  createdAt        DateTime        @default(now())
+  updatedAt        DateTime        @updatedAt
+  deletedAt        DateTime?
+  order            Order           @relation(fields: [orderId], references: [id])
+
+  @@index([status])
+}
